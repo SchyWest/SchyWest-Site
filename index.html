@@ -705,9 +705,12 @@ function mountBlocks(){
     const day = d => isNaN(d) ? "" : d.toLocaleDateString(undefined, {weekday: "long", month: "short", day: "numeric"});
     const name = i => $(".vt-meta b", opts[i]).textContent; let pick = null, voted = null, alive = true;
     const demo = () => { let c = [41, 27, 19, 12, 8].slice(0, n); const v = vGet(key); if (v != null && c[+v] != null) c[+v]++; return {counts: c, voted: v == null ? null : +v}; };
+    const apis = [api, /schywest\.com\/api\/vote/.test(api) ? "https://schywest-vote.officialschywest.workers.dev" : ""].filter(Boolean);
+    const once = async (base, path, body) => { const ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(() => { if (ctl) ctl.abort(); }, 9000);
+      try { const r = await fetch(base + path + (body ? "" : `?round=${encodeURIComponent(round)}&n=${n}&d=${dev}`), body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({...body, round, n, d: dev}), signal: ctl ? ctl.signal : undefined} : {cache: "no-store", signal: ctl ? ctl.signal : undefined});
+        const j = await r.json().catch(() => null); if (j && r.ok) return j; const e = new Error((j && j.error) || "bad"); e.status = r.status; e.data = j; e.final = !!j && r.status >= 400 && r.status < 500; throw e; } finally { clearTimeout(tm); } };
     const call = async (path, body) => { if (api === "demo") { if (body) vSet(key, body.choice); return demo(); }
-      const r = await fetch(api + path + (body ? "" : `?round=${encodeURIComponent(round)}&n=${n}&d=${dev}`), body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({...body, round, n, d: dev})} : {cache: "no-store"});
-      const j = await r.json().catch(() => null); if (!j) throw new Error("bad"); if (!r.ok) { const e = new Error(j.error || "bad"); e.data = j; e.status = r.status; throw e; } return j; };
+      let last; for (let a = 0; a < 3; a++) { for (const base of apis) { try { return await once(base, path, body); } catch (e) { last = e; if (e.final) throw e; } } if (a < 2) await new Promise(z => setTimeout(z, 700 * (a + 1))); } throw last; };
     const show = (counts) => { const tot = counts ? counts.reduce((a, c) => a + c, 0) : 0, max = counts ? Math.max(...counts) : 0;
       card.classList.add("results"); conf.hidden = true;
       opts.forEach((o, j) => { const c = counts ? counts[j] || 0 : 0, p = tot ? Math.round(c * 100 / tot) : 0; o.classList.remove("sel"); o.classList.toggle("mine", j === voted); o.classList.toggle("lead", !!tot && c === max);
@@ -757,8 +760,8 @@ function mountBlocks(){
     $(".vt-no", conf).addEventListener("click", () => { pick = null; conf.hidden = true; opts.forEach(x => { x.classList.remove("sel"); $(".vt-pick", x).textContent = "VOTE"; $(".vt-pick", x).setAttribute("aria-pressed", "false"); }); });
     yes.addEventListener("click", async () => { if (pick == null || voted != null) return; yes.disabled = true; yes.textContent = "Counting…"; msg.textContent = "";
       try { if (!api) { voted = pick; vSet(key, pick); show(null); }
-        else { let r; try { r = await call("/vote", {choice: pick}); } catch (e1) { if (e1.status) throw e1; await new Promise(z => setTimeout(z, 900)); r = await call("/vote", {choice: pick}); } voted = r.voted != null ? r.voted : pick; vSet(key, voted); show(r.pct || r.counts); } }
-      catch (e) { msg.textContent = e.status === 429 ? "Too many votes from this Wi-Fi. Try on cellular data." : e.status ? "The vote counter hit a snag. Try again in a moment." : "Couldn't reach the vote counter. Check your connection (or turn off an ad blocker or VPN) and try again."; }
+        else { const r = await call("/vote", {choice: pick}); voted = r.voted != null ? r.voted : pick; vSet(key, voted); show(r.pct || r.counts); } }
+      catch (e) { msg.textContent = e.status === 429 ? "Too many votes from this Wi-Fi tonight. Try again on cellular data." : e.final ? "That vote couldn't be counted. Refresh the page and try again." : navigator.onLine === false ? "You're offline. Reconnect and tap Lock it in again." : "Your vote didn't go through. Tap Lock it in to try again."; }
       yes.disabled = false; yes.textContent = "Lock it in"; });
     $(".vt-share", done).addEventListener("click", () => { const url = location.origin + location.pathname + "#vote", text = "Help pick Schy West's next release";
       if (navigator.share) navigator.share({title: text, text, url}).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast("Link copied"), () => toast(url)); else toast(url); });
