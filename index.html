@@ -458,7 +458,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeUrl = u => { u = String(u || "").trim(); if (!u) return "#"; if (/^(https?:|mailto:|tel:|sms:)/i.test(u)) return u; if (/^[\w.-]+\.[a-z]{2,}/i.test(u)) return "https://" + u; return "#"; };
-const FEAT_PLAT = [["spotify","Spotify","spotify"],["apple","Apple Music","apple"],["youtube","YouTube","youtube"],["ytmusic","YouTube Music","youtube"],["amazon","Amazon Music","amazon"],["tidal","TIDAL","tidal"],["deezer","Deezer","deezer"],["soundcloud","SoundCloud","soundcloud"],["pandora","Pandora","pandora"],["more","All platforms","web"]];
+const FEAT_PLAT = [["apple","Apple Music","apple"],["spotify","Spotify","spotify"],["youtube","YouTube","youtube"],["ytmusic","YouTube Music","youtube"],["amazon","Amazon Music","amazon"],["tidal","TIDAL","tidal"],["deezer","Deezer","deezer"],["soundcloud","SoundCloud","soundcloud"],["pandora","Pandora","pandora"],["more","All platforms","web"]];
 const ext = (href, inner, cls = "", label = "", attrs = "") => `<a class="${cls}" href="${esc(safeUrl(href))}" target="_blank" rel="noopener"${label ? ` aria-label="${esc(label)}"` : ""} ${attrs}>${inner}</a>`;
 const art = (o, deg = 140) => o && o.img ? `url('${o.img}')` : `linear-gradient(${deg}deg, ${o?.c1 || "#888"}, ${o?.c2 || "#222"})`;
 const uid = () => "b" + Math.random().toString(36).slice(2, 8);
@@ -539,7 +539,7 @@ const R = {
       <div class="disc-wrap"><div class="vinyl" style="--label:${b.img ? `url('${b.img}')` : `linear-gradient(200deg, ${esc(b.c1)}, ${esc(b.c2)})`}"><span class="hole"></span></div><div class="sleeve" style="background-image:${art(b, 135)}"></div></div>
       <div style="min-width:0"><div class="eyebrow"><span class="eq" aria-hidden="true"><span></span><span></span><span></span><span></span></span>${esc(b.kind)}</div><h2 class="title">${esc(b.title)}</h2><div class="sub">${esc(b.sub)}</div></div>
       <button class="spin-btn" aria-label="${b.audio ? "Play preview" : "Spin the record"}" aria-pressed="false">${I.play}</button>
-      <div class="row platforms">${FEAT_PLAT.filter(([k]) => b[k]).map(([k, t, ic], j) => ext(b[k], I[ic] + t, j === 0 && k === "spotify" ? "pill solid" : "pill")).join("")}</div>
+      <div class="row platforms">${FEAT_PLAT.filter(([k]) => b[k]).map(([k, t, ic], j) => ext(b[k], I[ic] + t, j === 0 ? "pill solid" : "pill")).join("")}</div>
     </article>`,
   countdown: b => { const d = new Date(b.date); const ok = !isNaN(d);
     const links = [["spotify","Pre-save on Spotify"],["apple","Pre-add on Apple Music"],["amazon","Pre-save on Amazon Music"]].filter(([k]) => b[k]).map(([k, t], j) => ext(b[k], I[k] + `<span class="ps-t" data-t="${esc(t)}">${t}</span>` + I.arrow, k, "", `style="--d:${j * .4}s"`)).join("");
